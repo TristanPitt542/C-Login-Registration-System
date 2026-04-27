@@ -4,12 +4,16 @@
 #include "framework.h"
 #include "Login System.h"
 
+#include <fstream>  // Required for wofstream and wifstream
+#include <string>   // Required for std::wstring
+using namespace std;
+
 #define MAX_LOADSTRING 100
 
 #define ID_EDIT_USER    201
 #define ID_EDIT_PASS    202
 #define ID_BUTTON_LOGIN 203
-#define ID_BUTTON_REG   204
+#define ID_BUTTON_REGISTER   204
 
 // Global Variables:
 HINSTANCE hInst;                                // current instance
@@ -136,6 +140,51 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
     case WM_COMMAND:
         {
             int wmId = LOWORD(wParam);
+
+            if (wmId == ID_BUTTON_LOGIN || wmId == ID_BUTTON_REGISTER)
+            {
+                WCHAR szUser[100], szPass[100];
+                GetWindowTextW(hWndUsername, szUser, 100);
+                GetWindowTextW(hWndPassword, szPass, 100);
+
+                if (wcslen(szUser) == 0 || wcslen(szPass) == 0) {
+                    MessageBox(hWnd, L"Please Enter both Username and Password.", L"Error", MB_OK || MB_ICONERROR);
+                    break;
+                }
+
+                if (wmId == ID_BUTTON_REGISTER)
+                {
+                    //Registration Logic
+                    std::wofstream outFile("Users.txt", std::ios::app);
+                    if (outFile.is_open()) {
+                        outFile << szUser << L" " << szPass << std::endl;
+                        outFile.close();
+                        MessageBox(hWnd, L"Registration Successful!", L"Sucess", MB_OK);
+                    }
+                }
+                else if (wmId == ID_BUTTON_LOGIN)
+                {
+                    //Login Logic
+                    wifstream inFile("Users.txt");
+                    wstring fileUser, filePass;
+                    bool found = false;
+
+                    if (inFile.is_open()) {
+                        while (inFile >> fileUser >> filePass) {
+                            if (fileUser == szUser && filePass == szPass) {
+                                found = true;
+                                break;
+                            }
+                        }
+                        inFile.close();
+                    }
+                    if (found) {
+                        MessageBox(hWnd, L"Login Successful!", L"Welcome", MB_OK);
+                    } else {
+                        MessageBox(hWnd, L"Invalid Username or Password.", L"Login Failed", MB_OK);
+                    }
+                }
+            }
             // Parse the menu selections:
             switch (wmId)
             {
@@ -175,17 +224,12 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
         // Password Input (with ES_PASSWORD style)
         hWndPassword = CreateWindowW(L"Edit", L"", WS_VISIBLE | WS_CHILD | WS_BORDER | ES_PASSWORD,
             110, 50, 150, 20, hWnd, (HMENU)ID_EDIT_PASS, NULL, NULL);
-
         // Login Button
         CreateWindowW(L"Button", L"Login", WS_VISIBLE | WS_CHILD,
             110, 90, 70, 30, hWnd, (HMENU)ID_BUTTON_LOGIN, NULL, NULL);
-        break;
-    case WM_COMMAND:
-        int wmId = LOWORD(wParam); // This catches the ID (e.g., 203)
-        if (wmId == ID_BUTTON_LOGIN)
-        {
-            // Run Login Logic
-        }
+
+        CreateWindowW(L"Button", L"Register", WS_VISIBLE | WS_CHILD,
+            190, 90, 70, 30, hWnd, (HMENU)ID_BUTTON_REGISTER, NULL, NULL);
         break;
     default:
         return DefWindowProc(hWnd, message, wParam, lParam);
