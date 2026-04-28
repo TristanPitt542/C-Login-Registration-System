@@ -157,7 +157,7 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
                     //Registration Logic
                     std::wofstream outFile("Users.txt", std::ios::app);
                     if (outFile.is_open()) {
-                        outFile << szUser << L" " << szPass << std::endl;
+                        outFile << szUser << L"|" << szPass << std::endl;
                         outFile.close();
                         MessageBox(hWnd, L"Registration Successful!", L"Sucess", MB_OK);
                     }
@@ -166,14 +166,23 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
                 {
                     //Login Logic
                     wifstream inFile("Users.txt");
-                    wstring fileUser, filePass;
+                    wstring Line;
                     bool found = false;
 
+
                     if (inFile.is_open()) {
-                        while (inFile >> fileUser >> filePass) {
-                            if (fileUser == szUser && filePass == szPass) {
-                                found = true;
-                                break;
+                        while (getline(inFile, Line)) {
+                            size_t pos = Line.find(L"|");
+
+                            if (pos != wstring::npos) {
+                                wstring fileUser = Line.substr(0, pos);
+                                wstring filePass = Line.substr(pos + 1);
+                                
+                                // Check if the file data matches the input
+                                if (fileUser == szUser && filePass == szPass) {
+                                    found = true;
+                                    break;
+                                }
                             }
                         }
                         inFile.close();
